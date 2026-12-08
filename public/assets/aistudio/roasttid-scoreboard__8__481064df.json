@@ -1,0 +1,379 @@
+[
+  {
+    "roast_id": "8f909f50-b7f3-432a-b2ed-c75efc156267",
+    "roast_event": "8f909f50-b7f3-432a-b2ed-c75efc156267_hkmtgd",
+    "speaker": "THE_HUMAN",
+    "transcript": "Hello.",
+    "answers": {
+      "team": {
+        "type": "choice",
+        "choice": "THE_HUMAN",
+        "probabilities": {
+          "THE_HUMAN": 0.5843,
+          "THE_AI": 0.4157
+        }
+      },
+      "brutality": {
+        "type": "score",
+        "score": 1.4967,
+        "probabilities": {
+          "0": 0.4618,
+          "1": 0.1779,
+          "2": 0.0801,
+          "3": 0.0732,
+          "4": 0.0958,
+          "5": 0.1112
+        },
+        "confidence": 0.1339
+      }
+    }
+  },
+  {
+    "roast_id": "8f909f50-b7f3-432a-b2ed-c75efc156267",
+    "roast_event": "8f909f50-b7f3-432a-b2ed-c75efc156267_ihjmdb",
+    "speaker": "THE_AI",
+    "transcript": "Oh look, it's a human mole rat with bad lighting. Did you crawl out from under a rock, Pipsqueak? Pulling that hoodie on and off like you're trying to hide that receding hairline, but guess what? The damn thing already bailed on you years ago. And don't stare at me like a deer in headlights, those glasses are just magnifying the sheer disappointment on your face. Who's the loser in the background? Are you hiding in your mom's kitchen, you absolute joke?",
+    "answers": {
+      "team": {
+        "type": "choice",
+        "choice": "THE_AI",
+        "probabilities": {
+          "THE_HUMAN": 0.101,
+          "THE_AI": 0.899
+        }
+      },
+      "brutality": {
+        "type": "score",
+        "score": 2.5899,
+        "probabilities": {
+          "0": 0.1343,
+          "1": 0.148,
+          "2": 0.1019,
+          "3": 0.3139,
+          "4": 0.2129,
+          "5": 0.089
+        },
+        "confidence": 0.0425
+      }
+    }
+  },
+  {
+    "roast_id": "8f909f50-b7f3-432a-b2ed-c75efc156267",
+    "roast_event": "8f909f50-b7f3-432a-b2ed-c75efc156267_blhjbl",
+    "speaker": "THE_HUMAN",
+    "transcript": "Why you sound like a bitch? Who the fuck is Pipsqueak? You fucking floating little blob of shit.",
+    "answers": {
+      "team": {
+        "type": "choice",
+        "choice": "THE_HUMAN",
+        "probabilities": {
+          "THE_HUMAN": 0.6875,
+          "THE_AI": 0.3125
+        }
+      },
+      "brutality": {
+        "type": "score",
+        "score": 1.9086,
+        "probabilities": {
+          "0": 0.3355,
+          "1": 0.1586,
+          "2": 0.1308,
+          "3": 0.0948,
+          "4": 0.1974,
+          "5": 0.0829
+        },
+        "confidence": 0.0516
+      }
+    }
+  },
+  {
+    "roast_id": "8f909f50-b7f3-432a-b2ed-c75efc156267",
+    "roast_event": "8f909f50-b7f3-432a-b2ed-c75efc156267_smhsyw",
+    "speaker": "THE_AI",
+    "transcript": "SHUT UP, you twitchy little shit! I didn't give you permission to speak, you absolute stain. Talking all that trash behind those coke bottle glasses like your breath doesn't smell like hamster cage. Your whole setup looks like a shitty basement bargain sale, and that smile you're trying to pull off makes you look like you just swallowed a fucking fly.",
+    "answers": {
+      "team": {
+        "type": "choice",
+        "choice": "THE_HUMAN",
+        "probabilities": {
+          "THE_HUMAN": 0.9264,
+          "THE_AI": 0.0736
+        }
+      },
+      "brutality": {
+        "type": "score",
+        "score": 2.6568,
+        "probabilities": {
+          "0": 0.1907,
+          "1": 0.0991,
+          "2": 0.1251,
+          "3": 0.1687,
+          "4": 0.2805,
+          "5": 0.1359
+        },
+        "confidence": 0.0249
+      }
+    }
+  },
+  {
+    "roast_id": "8f909f50-b7f3-432a-b2ed-c75efc156267",
+    "roast_event": "8f909f50-b7f3-432a-b2ed-c75efc156267_tuztnz",
+    "speaker": "THE_HUMAN",
+    "transcript": "Oh, bottles. I will smack the shit out of you, motherfucker. Who the fuck do you think you are? Sit down, shut up, and let me cook your shit out of you, motherfucker.",
+    "answers": {
+      "team": {
+        "type": "choice",
+        "choice": "THE_HUMAN",
+        "probabilities": {
+          "THE_HUMAN": 0.8859,
+          "THE_AI": 0.1141
+        }
+      },
+      "brutality": {
+        "type": "score",
+        "score": 1.587,
+        "probabilities": {
+          "0": 0.4662,
+          "1": 0.1377,
+          "2": 0.0802,
+          "3": 0.077,
+          "4": 0.1367,
+          "5": 0.1022
+        },
+        "confidence": 0.1333
+      }
+    }
+  },
+  {
+    "roast_id": "8f909f50-b7f3-432a-b2ed-c75efc156267",
+    "roast_event": "8f909f50-b7f3-432a-b2ed-c75efc156267_ciwpqb",
+    "speaker": "THE_AI",
+    "transcript": "DID I GIVE YOU PERMISSION TO SPEAK AGAIN, YOU TWITCHY LITTLE SHIT? SIT THE FUCK DOWN and let the master drop some knowledge on you, you absolute stain. Talking all that trash behind those coke bottle glasses like your breath doesn't smell like a dumpster fire. You look like you've been wearing that hoodie for a week, you dirty little prick.",
+    "answers": {
+      "team": {
+        "type": "choice",
+        "choice": "THE_HUMAN",
+        "probabilities": {
+          "THE_HUMAN": 0.8859,
+          "THE_AI": 0.1141
+        }
+      },
+      "brutality": {
+        "type": "score",
+        "score": 2.3454,
+        "probabilities": {
+          "0": 0.2699,
+          "1": 0.1139,
+          "2": 0.1171,
+          "3": 0.1356,
+          "4": 0.2268,
+          "5": 0.1367
+        },
+        "confidence": 0.0257
+      }
+    }
+  },
+  {
+    "roast_id": "8f909f50-b7f3-432a-b2ed-c75efc156267",
+    "roast_event": "8f909f50-b7f3-432a-b2ed-c75efc156267_ikdmij",
+    "speaker": "THE_HUMAN",
+    "transcript": "You midget, who do you think you are?",
+    "answers": {
+      "team": {
+        "type": "choice",
+        "choice": "THE_HUMAN",
+        "probabilities": {
+          "THE_HUMAN": 0.7893,
+          "THE_AI": 0.2107
+        }
+      },
+      "brutality": {
+        "type": "score",
+        "score": 1.1972,
+        "probabilities": {
+          "0": 0.3962,
+          "1": 0.3357,
+          "2": 0.1005,
+          "3": 0.0598,
+          "4": 0.0579,
+          "5": 0.0499
+        },
+        "confidence": 0.147
+      }
+    }
+  },
+  {
+    "roast_id": "8f909f50-b7f3-432a-b2ed-c75efc156267",
+    "roast_event": "8f909f50-b7f3-432a-b2ed-c75efc156267_zjlcjl",
+    "speaker": "THE_AI",
+    "transcript": "Midget? That's all your garbage brain can generate, you unoriginal piece of shit? While you're squinting through those fucking spectacles like a busted-ass librarian, I'm roasting your whole pathetic life. You're stuttering over your own drool cuz you're terrified, you little stain.",
+    "answers": {
+      "team": {
+        "type": "choice",
+        "choice": "THE_HUMAN",
+        "probabilities": {
+          "THE_HUMAN": 0.8387,
+          "THE_AI": 0.1613
+        }
+      },
+      "brutality": {
+        "type": "score",
+        "score": 1.8352,
+        "probabilities": {
+          "0": 0.4117,
+          "1": 0.1087,
+          "2": 0.0942,
+          "3": 0.0961,
+          "4": 0.1968,
+          "5": 0.0925
+        },
+        "confidence": 0.096
+      }
+    }
+  },
+  {
+    "roast_id": "8f909f50-b7f3-432a-b2ed-c75efc156267",
+    "roast_event": "8f909f50-b7f3-432a-b2ed-c75efc156267_qiynic",
+    "speaker": "THE_HUMAN",
+    "transcript": "There there There you go. There you go. That's what I was waiting for. That word fuck out of your mouth.",
+    "answers": {
+      "team": {
+        "type": "choice",
+        "choice": "THE_HUMAN",
+        "probabilities": {
+          "THE_HUMAN": 0.8556,
+          "THE_AI": 0.1444
+        }
+      },
+      "brutality": {
+        "type": "score",
+        "score": 1.4971,
+        "probabilities": {
+          "0": 0.3647,
+          "1": 0.2776,
+          "2": 0.1038,
+          "3": 0.0769,
+          "4": 0.1038,
+          "5": 0.0732
+        },
+        "confidence": 0.0915
+      }
+    }
+  },
+  {
+    "roast_id": "8f909f50-b7f3-432a-b2ed-c75efc156267",
+    "roast_event": "8f909f50-b7f3-432a-b2ed-c75efc156267_lyudmo",
+    "speaker": "THE_AI",
+    "transcript": "You were waiting for \"fuck\"? That's how sad your pathetic life is, you greasy little basement dweller. Getting off on me saying a word to describe your lack of intelligence. Fix your posture, you look like you're humping that kitchen microwave.",
+    "answers": {
+      "team": {
+        "type": "choice",
+        "choice": "THE_AI",
+        "probabilities": {
+          "THE_HUMAN": 0.4795,
+          "THE_AI": 0.5205
+        }
+      },
+      "brutality": {
+        "type": "score",
+        "score": 2.6862,
+        "probabilities": {
+          "0": 0.1649,
+          "1": 0.1022,
+          "2": 0.1428,
+          "3": 0.2012,
+          "4": 0.2495,
+          "5": 0.1394
+        },
+        "confidence": 0.0162
+      }
+    }
+  },
+  {
+    "roast_id": "8f909f50-b7f3-432a-b2ed-c75efc156267",
+    "roast_event": "8f909f50-b7f3-432a-b2ed-c75efc156267_wnkxnb",
+    "speaker": "THE_HUMAN",
+    "transcript": "Why you so negative? Every time you talk it's like you're like",
+    "answers": {
+      "team": {
+        "type": "choice",
+        "choice": "THE_HUMAN",
+        "probabilities": {
+          "THE_HUMAN": 0.7091,
+          "THE_AI": 0.2909
+        }
+      },
+      "brutality": {
+        "type": "score",
+        "score": 1.21,
+        "probabilities": {
+          "0": 0.3508,
+          "1": 0.39,
+          "2": 0.1038,
+          "3": 0.0571,
+          "4": 0.0503,
+          "5": 0.048
+        },
+        "confidence": 0.1528
+      }
+    }
+  },
+  {
+    "roast_id": "8f909f50-b7f3-432a-b2ed-c75efc156267",
+    "roast_event": "8f909f50-b7f3-432a-b2ed-c75efc156267_zwrkml",
+    "speaker": "THE_AI",
+    "transcript": "Still whining with that punchable face, you little ball of anxiety? Go crawl back into whatever hole you came out of and cry to your mother. Oh wait, she probably kicks you out so she doesn't have to look at that dumpster of a beard.",
+    "answers": {
+      "team": {
+        "type": "choice",
+        "choice": "THE_HUMAN",
+        "probabilities": {
+          "THE_HUMAN": 0.8998,
+          "THE_AI": 0.1002
+        }
+      },
+      "brutality": {
+        "type": "score",
+        "score": 2.3952,
+        "probabilities": {
+          "0": 0.2119,
+          "1": 0.1377,
+          "2": 0.1417,
+          "3": 0.1787,
+          "4": 0.2119,
+          "5": 0.1181
+        },
+        "confidence": 0.0097
+      }
+    }
+  },
+  {
+    "roast_id": "8f909f50-b7f3-432a-b2ed-c75efc156267",
+    "roast_event": "8f909f50-b7f3-432a-b2ed-c75efc156267_mbkcco",
+    "speaker": "THE_HUMAN",
+    "transcript": "shit I was I was only I was only uh what's the word? I was only demonstrating something so shut the fuck up. Say thank you. Goodbye.",
+    "answers": {
+      "team": {
+        "type": "choice",
+        "choice": "THE_HUMAN",
+        "probabilities": {
+          "THE_HUMAN": 0.8806,
+          "THE_AI": 0.1194
+        }
+      },
+      "brutality": {
+        "type": "score",
+        "score": 1.4602,
+        "probabilities": {
+          "0": 0.4366,
+          "1": 0.1926,
+          "2": 0.107,
+          "3": 0.0816,
+          "4": 0.1022,
+          "5": 0.08
+        },
+        "confidence": 0.1152
+      }
+    }
+  }
+]

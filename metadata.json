@@ -1,0 +1,6 @@
+{
+  "name": "RowHook",
+  "description": "Universal event messaging platform that captures browser and custom events and appends every occurrence as a new transaction row in Google Sheets.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

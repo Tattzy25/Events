@@ -3,6 +3,7 @@ import {
   IconActivity,
   IconBell,
   IconBolt,
+  IconBook,
   IconCode,
   IconDashboard,
   IconHelp,
@@ -93,6 +94,11 @@ export function AppSidebar({
   ];
 
   const navSecondary: NavSecondaryItem[] = [
+    {
+      title: "How It Works",
+      url: "/how-it-works",
+      icon: IconBook,
+    },
     {
       title: "Help",
       url: "/help",

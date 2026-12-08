@@ -18,6 +18,7 @@ import {
 import { formatHumanError, formatReceiptSummary } from "@/lib/humanize";
 import { ActivityPage } from "@/pages/ActivityPage";
 import { HelpPage } from "@/pages/HelpPage";
+import { HowItWorksPage } from "@/pages/HowItWorksPage";
 import { SettingsPage } from "@/pages/SettingsPage";
 import { Step1ConnectPage } from "@/pages/Step1ConnectPage";
 import { Step2DestinationPage } from "@/pages/Step2DestinationPage";
@@ -41,6 +42,7 @@ type AppRoute =
   | "/destination"
   | "/events"
   | "/activity"
+  | "/how-it-works"
   | "/help"
   | "/settings";
 
@@ -50,6 +52,7 @@ const ROUTE_TITLES: Record<AppRoute, string> = {
   "/destination": "Step 2: Destinations",
   "/events": "Step 3: Track Events",
   "/activity": "Live Activity",
+  "/how-it-works": "How It Works",
   "/help": "Help",
   "/settings": "Settings",
 };
@@ -60,6 +63,7 @@ function normalizeRoute(pathname: string): AppRoute {
     pathname === "/destination" ||
     pathname === "/events" ||
     pathname === "/activity" ||
+    pathname === "/how-it-works" ||
     pathname === "/help" ||
     pathname === "/settings"
   ) {
@@ -481,6 +485,10 @@ function RowHookShell() {
                 onRefresh={loadTransactions}
                 onClearTransactions={handleClearTransactions}
               />
+            )}
+
+            {route === "/how-it-works" && (
+              <HowItWorksPage appOrigin={appOrigin} onNavigate={navigate} />
             )}
 
             {route === "/help" && <HelpPage />}

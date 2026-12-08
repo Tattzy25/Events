@@ -22,6 +22,7 @@ import {
   IconActivity,
   IconBell,
   IconBolt,
+  IconBook,
   IconCode,
   IconDashboard,
   IconHelp,
@@ -134,6 +135,10 @@ export function SiteHeader({
             >
               <IconBell className="size-4" />
               <span>Notifications</span>
+            </CommandItem>
+            <CommandItem onSelect={() => go("/how-it-works")}>
+              <IconBook className="size-4" />
+              <span>How It Works</span>
             </CommandItem>
             <CommandItem onSelect={() => go("/help")}>
               <IconHelp className="size-4" />

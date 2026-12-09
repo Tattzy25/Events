@@ -178,7 +178,6 @@ export async function signInWithGoogleSheets(): Promise<{
               method: 'POST',
               headers: {
                 'Content-Type': 'application/json',
-                'X-Requested-With': 'XmlHttpRequest',
               },
               body: JSON.stringify({
                 code: response.code,

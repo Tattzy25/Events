@@ -729,10 +729,6 @@ async function startServer() {
   });
 
   app.post('/api/auth/google/exchange', async (req: Request, res: Response) => {
-    if (req.get('X-Requested-With') !== 'XmlHttpRequest') {
-      res.status(403).json({ ok: false, error: 'Missing required X-Requested-With header.' });
-      return;
-    }
     const { clientId, clientSecret } = getGoogleOAuthCredentials();
     if (!clientId || !clientSecret) {
       res.status(500).json({

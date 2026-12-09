@@ -15,8 +15,8 @@ import {
   IconTrash,
   IconWebhook,
 } from "@tabler/icons-react";
-import type { User } from "firebase/auth";
 import { toast } from "sonner";
+import type { GoogleAuthUser } from "@/lib/googleAuth";
 
 import { OnboardingStepsBar } from "@/components/onboarding-steps-bar";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -130,7 +130,7 @@ export function Step2DestinationPage({
 }: {
   config: PlatformConfig;
   relay: RelayStatus;
-  googleUser: User | null;
+  googleUser: GoogleAuthUser | null;
   googleToken: string | null;
   authBusy: boolean;
   authError: string;
@@ -343,7 +343,6 @@ export function Step2DestinationPage({
   };
 
   const removeColumn = (id: string) => {
-    if (draftColumns.length <= 1) return;
     setDraftColumns((prev) => prev.filter((c) => c.id !== id));
   };
 
@@ -596,7 +595,7 @@ export function Step2DestinationPage({
                     <Button
                       variant="outline"
                       size="sm"
-                      disabled={sheetsBusy}
+                      disabled={sheetsBusy || config.columns.length === 0}
                       onClick={() => setConfirmAction("write_headers")}
                     >
                       Add Column Titles Row
@@ -797,113 +796,119 @@ export function Step2DestinationPage({
           </div>
         </CardHeader>
         <CardContent className="flex flex-col gap-3">
-          {draftColumns.map((col, idx) => {
-            const isBuiltin = BUILTIN_SOURCE_SET.has(col.source);
-            const customFieldValue = col.source.startsWith("payload.")
-              ? col.source.slice("payload.".length)
-              : isBuiltin
-                ? ""
-                : col.source;
+          {draftColumns.length === 0 ? (
+            <div className="text-muted-foreground rounded-lg border border-dashed p-6 text-center text-sm">
+              No columns set up yet. Click <strong>Add Column</strong> above to
+              define your spreadsheet headers.
+            </div>
+          ) : (
+            draftColumns.map((col, idx) => {
+              const isBuiltin = BUILTIN_SOURCE_SET.has(col.source);
+              const customFieldValue = col.source.startsWith("payload.")
+                ? col.source.slice("payload.".length)
+                : isBuiltin
+                  ? ""
+                  : col.source;
 
-            return (
-              <div
-                key={col.id}
-                className="grid grid-cols-1 items-center gap-2 rounded-lg border p-3 sm:grid-cols-[40px_1fr_1fr_auto]"
-              >
-                <Badge
-                  variant="secondary"
-                  className="justify-center font-mono text-xs"
+              return (
+                <div
+                  key={col.id}
+                  className="grid grid-cols-1 items-center gap-2 rounded-lg border p-3 sm:grid-cols-[40px_1fr_1fr_auto]"
                 >
-                  {columnIndexToLetter(idx)}
-                </Badge>
-
-                <Input
-                  value={col.header}
-                  onChange={(e) =>
-                    updateColumn(col.id, { header: e.target.value })
-                  }
-                  placeholder="Column title"
-                  aria-label={`Column ${columnIndexToLetter(idx)} title`}
-                />
-
-                <div className="flex flex-col gap-2">
-                  <Select
-                    value={isBuiltin ? col.source : "__custom__"}
-                    onValueChange={(val) => {
-                      if (val === "__custom__") {
-                        updateColumn(col.id, { source: "payload.price" });
-                      } else {
-                        updateColumn(col.id, { source: val });
-                      }
-                    }}
+                  <Badge
+                    variant="secondary"
+                    className="justify-center font-mono text-xs"
                   >
-                    <SelectTrigger className="w-full">
-                      <SelectValue placeholder="Choose data" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {COLUMN_SOURCE_OPTIONS.map((opt) => (
-                        <SelectItem key={opt.value} value={opt.value}>
-                          {opt.label}
+                    {columnIndexToLetter(idx)}
+                  </Badge>
+
+                  <Input
+                    value={col.header}
+                    onChange={(e) =>
+                      updateColumn(col.id, { header: e.target.value })
+                    }
+                    placeholder="Column title"
+                    aria-label={`Column ${columnIndexToLetter(idx)} title`}
+                  />
+
+                  <div className="flex flex-col gap-2">
+                    <Select
+                      value={isBuiltin ? col.source : "__custom__"}
+                      onValueChange={(val) => {
+                        if (val === "__custom__") {
+                          updateColumn(col.id, { source: "payload.price" });
+                        } else {
+                          updateColumn(col.id, { source: val });
+                        }
+                      }}
+                    >
+                      <SelectTrigger className="w-full">
+                        <SelectValue placeholder="Choose data" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {COLUMN_SOURCE_OPTIONS.map((opt) => (
+                          <SelectItem key={opt.value} value={opt.value}>
+                            {opt.label}
+                          </SelectItem>
+                        ))}
+                        <SelectItem value="__custom__">
+                          Custom Extra Field...
                         </SelectItem>
-                      ))}
-                      <SelectItem value="__custom__">
-                        Custom Extra Field...
-                      </SelectItem>
-                    </SelectContent>
-                  </Select>
+                      </SelectContent>
+                    </Select>
 
-                  {!isBuiltin && (
-                    <Input
-                      value={customFieldValue}
-                      onChange={(e) =>
-                        updateColumn(col.id, {
-                          source: `payload.${e.target.value.replace(/^payload\./, "")}`,
-                        })
-                      }
-                      placeholder="Field name (e.g. price, email, plan)"
-                      className="h-8 text-xs"
-                    />
-                  )}
-                </div>
+                    {!isBuiltin && (
+                      <Input
+                        value={customFieldValue}
+                        onChange={(e) =>
+                          updateColumn(col.id, {
+                            source: `payload.${e.target.value.replace(/^payload\./, "")}`,
+                          })
+                        }
+                        placeholder="Field name (e.g. price, email, plan)"
+                        className="h-8 text-xs"
+                      />
+                    )}
+                  </div>
 
-                <div className="flex items-center justify-end gap-1">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    className="size-8"
-                    disabled={idx === 0}
-                    onClick={() => moveColumn(idx, -1)}
-                    aria-label="Move column up"
-                  >
-                    <IconArrowUp className="size-4" />
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    className="size-8"
-                    disabled={idx === draftColumns.length - 1}
-                    onClick={() => moveColumn(idx, 1)}
-                    aria-label="Move column down"
-                  >
-                    <IconArrowDown className="size-4" />
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    className="size-8"
-                    disabled={draftColumns.length <= 1}
-                    onClick={() => removeColumn(col.id)}
-                    aria-label="Remove column"
-                  >
-                    <IconTrash className="size-4" />
-                  </Button>
+                  <div className="flex items-center justify-end gap-1">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className="size-8"
+                      disabled={idx === 0}
+                      onClick={() => moveColumn(idx, -1)}
+                      aria-label="Move column up"
+                    >
+                      <IconArrowUp className="size-4" />
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className="size-8"
+                      disabled={idx === draftColumns.length - 1}
+                      onClick={() => moveColumn(idx, 1)}
+                      aria-label="Move column down"
+                    >
+                      <IconArrowDown className="size-4" />
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className="size-8"
+                      onClick={() => removeColumn(col.id)}
+                      aria-label="Remove column"
+                    >
+                      <IconTrash className="size-4" />
+                    </Button>
+                  </div>
                 </div>
-              </div>
-            );
-          })}
+              );
+            })
+          )}
         </CardContent>
       </Card>
 

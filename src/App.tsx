@@ -1,5 +1,4 @@
 import * as React from "react";
-import type { User } from "firebase/auth";
 import { toast } from "sonner";
 
 import { AppSidebar } from "@/components/app-sidebar";
@@ -14,6 +13,7 @@ import {
   initGoogleAuth,
   signInWithGoogleSheets,
   signOutGoogleSheets,
+  type GoogleAuthUser,
 } from "@/lib/googleAuth";
 import { formatHumanError, formatReceiptSummary } from "@/lib/humanize";
 import { ActivityPage } from "@/pages/ActivityPage";
@@ -105,7 +105,7 @@ function RowHookShell() {
   );
 
   // Google Auth session
-  const [googleUser, setGoogleUser] = React.useState<User | null>(null);
+  const [googleUser, setGoogleUser] = React.useState<GoogleAuthUser | null>(null);
   const [googleToken, setGoogleToken] = React.useState<string | null>(null);
   const [authBusy, setAuthBusy] = React.useState(false);
   const [authError, setAuthError] = React.useState("");

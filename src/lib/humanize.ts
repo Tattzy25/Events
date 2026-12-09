@@ -142,7 +142,7 @@ export function describeListenerTrigger(listener: EventListenerConfig): string {
 }
 
 /**
- * Translates raw Firebase / Google OAuth / network errors into clear everyday language
+ * Translates raw Google OAuth / network errors into clear everyday language
  * without hiding or softening real failures.
  */
 export function formatHumanError(err: unknown): string {
@@ -155,20 +155,17 @@ export function formatHumanError(err: unknown): string {
 
   const lower = raw.toLowerCase();
 
-  if (lower.includes("auth/popup-closed-by-user")) {
+  if (lower.includes("popup_closed")) {
     return "The Google sign-in window was closed before finishing. Click Sign in with Google to try again.";
   }
-  if (lower.includes("auth/cancelled-popup-request")) {
-    return "A Google sign-in window is already open. Finish signing in there or try again.";
-  }
-  if (lower.includes("auth/popup-blocked")) {
+  if (lower.includes("popup_blocked") || lower.includes("popup_failed_to_open")) {
     return "Your browser blocked the Google sign-in window. Allow popups for this site and click Sign in with Google again.";
   }
-  if (lower.includes("auth/unauthorized-domain")) {
-    return "This website address is not authorized in Firebase Authentication settings yet.";
+  if (lower.includes("redirect_uri_mismatch")) {
+    return `Google OAuth rejected this site's origin (${window.location.origin}). Make sure ${window.location.origin} is added under Authorized JavaScript origins in your Google Cloud OAuth client.`;
   }
   if (lower.includes("access_denied") || lower.includes("verification process")) {
-    return "Google blocked sign-in for this email (Error 403: access_denied). The Google Cloud OAuth app is still in Testing mode — add your email under Google Cloud Console > OAuth consent screen > Test users, or publish the OAuth app.";
+    return `Google OAuth denied access: ${raw}`;
   }
   if (lower.includes("unauthenticated") || lower.includes("invalid authentication credentials") || lower.includes("401")) {
     return "Your Google sign-in session expired. Click Sign in with Google again to reconnect.";
@@ -183,7 +180,7 @@ export function formatHumanError(err: unknown): string {
     return "The destination took too long to respond (timed out after 10 seconds).";
   }
 
-  return raw.replace(/^Firebase:\s*Error\s*\([^)]+\)\.?/i, "").trim() || raw;
+  return raw;
 }
 
 export function formatShortTime(iso: string): string {

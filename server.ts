@@ -1,3 +1,4 @@
+import 'dotenv/config';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -48,6 +49,19 @@ const VALID_LISTENER_TYPES = new Set<ListenerType>([
   'webhook',
 ]);
 
+interface GoogleAuthUser {
+  email: string;
+  displayName: string;
+  photoURL: string;
+}
+
+interface GoogleOAuthSession {
+  accessToken: string;
+  refreshToken: string;
+  expiresAt: number;
+  user: GoogleAuthUser;
+}
+
 interface ActiveRelaySession {
   accessToken: string;
   spreadsheetId: string;
@@ -58,12 +72,95 @@ interface ActiveRelaySession {
   connectedAt: string;
 }
 
+const DATA_DIR = path.resolve(__dirname, 'data');
+const STATE_FILE = path.join(DATA_DIR, 'rowhook-state.json');
+
 let platformConfig: PlatformConfig = structuredClone(DEFAULT_CONFIG);
+let googleSession: GoogleOAuthSession | null = null;
 let activeRelay: ActiveRelaySession | null = null;
 const transactions: TransactionRecord[] = [];
 const notifications: NotificationItem[] = [];
 const MAX_TRANSACTIONS = 500;
 const MAX_NOTIFICATIONS = 200;
+
+function getGoogleOAuthCredentials(): { clientId: string; clientSecret: string } {
+  return {
+    clientId: (process.env.CLIENT_ID || '').trim(),
+    clientSecret: (process.env.CLIENT_SECRET || '').trim(),
+  };
+}
+
+async function refreshGoogleAccessToken(): Promise<string> {
+  if (!googleSession?.refreshToken) {
+    throw new Error('No Google refresh token is stored. Sign in with Google again.');
+  }
+  const { clientId, clientSecret } = getGoogleOAuthCredentials();
+  if (!clientId || !clientSecret) {
+    throw new Error('Missing CLIENT_ID or CLIENT_SECRET environment variables on the server.');
+  }
+
+  const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({
+      client_id: clientId,
+      client_secret: clientSecret,
+      refresh_token: googleSession.refreshToken,
+      grant_type: 'refresh_token',
+    }),
+  });
+
+  const tokenData = (await tokenRes.json().catch(() => ({}))) as {
+    access_token?: string;
+    expires_in?: number;
+    error?: string;
+    error_description?: string;
+  };
+
+  if (!tokenRes.ok || !tokenData.access_token) {
+    throw new Error(
+      tokenData.error_description ||
+        tokenData.error ||
+        `Google token refresh failed (HTTP ${tokenRes.status}).`
+    );
+  }
+
+  const expiresInSec = Number(tokenData.expires_in) || 3600;
+  googleSession = {
+    ...googleSession,
+    accessToken: tokenData.access_token,
+    expiresAt: Date.now() + expiresInSec * 1000,
+  };
+  if (activeRelay) {
+    activeRelay = {
+      ...activeRelay,
+      accessToken: tokenData.access_token,
+    };
+  }
+  saveStateToDisk();
+  return tokenData.access_token;
+}
+
+async function getValidGoogleAccessToken(explicitToken?: string | null): Promise<string | null> {
+  if (googleSession) {
+    if (googleSession.accessToken && googleSession.expiresAt > Date.now() + 60_000) {
+      return googleSession.accessToken;
+    }
+    if (googleSession.refreshToken) {
+      return await refreshGoogleAccessToken();
+    }
+    if (googleSession.accessToken) {
+      return googleSession.accessToken;
+    }
+  }
+  if (explicitToken && explicitToken.trim()) {
+    return explicitToken.trim();
+  }
+  if (activeRelay?.accessToken) {
+    return activeRelay.accessToken;
+  }
+  return null;
+}
 
 // Real live Site Discovery index populated from actual ARIA/semantic incoming events
 const discoveredDomains = new Map<string, { count: number; lastSeen: string }>();
@@ -73,6 +170,102 @@ const discoveredButtons = new Map<
 >();
 const discoveredPages = new Map<string, { title: string; count: number; lastSeen: string }>();
 const discoveredApiEvents = new Map<string, { count: number; lastSeen: string }>();
+
+function saveStateToDisk(): void {
+  try {
+    fs.mkdirSync(DATA_DIR, { recursive: true });
+    const snapshot = {
+      config: platformConfig,
+      transactions,
+      notifications,
+      googleSession,
+      relay: activeRelay,
+    };
+    const tmpFile = `${STATE_FILE}.tmp`;
+    fs.writeFileSync(tmpFile, JSON.stringify(snapshot, null, 2), 'utf8');
+    fs.renameSync(tmpFile, STATE_FILE);
+  } catch (err) {
+    console.error('Failed to save RowHook state JSON:', err);
+  }
+}
+
+function loadStateFromDisk(): void {
+  try {
+    if (!fs.existsSync(STATE_FILE)) return;
+    const raw = fs.readFileSync(STATE_FILE, 'utf8');
+    const parsed = JSON.parse(raw) as {
+      config?: Partial<PlatformConfig>;
+      transactions?: TransactionRecord[];
+      notifications?: NotificationItem[];
+      googleSession?: GoogleOAuthSession | null;
+      relay?: ActiveRelaySession | null;
+    };
+    if (parsed.config && typeof parsed.config === 'object') {
+      platformConfig = {
+        listeners: Array.isArray(parsed.config.listeners) ? parsed.config.listeners : [],
+        columns: Array.isArray(parsed.config.columns) ? parsed.config.columns : [],
+        settings: {
+          ...DEFAULT_CONFIG.settings,
+          ...(parsed.config.settings || {}),
+        },
+        destination: {
+          ...DEFAULT_CONFIG.destination,
+          ...(parsed.config.destination || {}),
+        },
+        httpDestinations: Array.isArray(parsed.config.httpDestinations)
+          ? parsed.config.httpDestinations
+          : [],
+      };
+    }
+    if (parsed.googleSession && typeof parsed.googleSession === 'object' && parsed.googleSession.user) {
+      googleSession = {
+        accessToken: String(parsed.googleSession.accessToken || ''),
+        refreshToken: String(parsed.googleSession.refreshToken || ''),
+        expiresAt: Number(parsed.googleSession.expiresAt) || 0,
+        user: {
+          email: String(parsed.googleSession.user.email || ''),
+          displayName: String(parsed.googleSession.user.displayName || ''),
+          photoURL: String(parsed.googleSession.user.photoURL || ''),
+        },
+      };
+    }
+    if (parsed.relay && typeof parsed.relay === 'object' && parsed.relay.spreadsheetId) {
+      activeRelay = {
+        accessToken: String(parsed.relay.accessToken || googleSession?.accessToken || ''),
+        spreadsheetId: String(parsed.relay.spreadsheetId || ''),
+        spreadsheetTitle: String(parsed.relay.spreadsheetTitle || ''),
+        sheetName: String(parsed.relay.sheetName || ''),
+        spreadsheetUrl: String(parsed.relay.spreadsheetUrl || ''),
+        connectedByEmail: String(parsed.relay.connectedByEmail || googleSession?.user.email || ''),
+        connectedAt: String(parsed.relay.connectedAt || ''),
+      };
+    }
+    if (Array.isArray(parsed.transactions)) {
+      transactions.splice(0, transactions.length, ...parsed.transactions.slice(0, MAX_TRANSACTIONS));
+      for (const tx of [...transactions].reverse()) {
+        trackDiscovery(
+          {
+            event_name: tx.eventName,
+            listener_type: tx.listenerType,
+            page_url: tx.pageUrl,
+            page_title: tx.pageTitle,
+            accessible_name: tx.accessibleName || tx.targetText,
+            target_text: tx.targetText,
+            aria_role: tx.ariaRole,
+            landmark: tx.landmark,
+          },
+          tx.origin,
+          tx.timestamp
+        );
+      }
+    }
+    if (Array.isArray(parsed.notifications)) {
+      notifications.splice(0, notifications.length, ...parsed.notifications.slice(0, MAX_NOTIFICATIONS));
+    }
+  } catch (err) {
+    console.error('Failed to load RowHook state JSON:', err);
+  }
+}
 
 function looksLikeDomJunk(label: string): boolean {
   const s = label.trim();
@@ -209,6 +402,7 @@ function pushNotification(item: Omit<NotificationItem, 'id' | 'read'>): void {
   if (notifications.length > MAX_NOTIFICATIONS) {
     notifications.length = MAX_NOTIFICATIONS;
   }
+  saveStateToDisk();
 }
 
 function recordTransaction(record: TransactionRecord): void {
@@ -216,6 +410,7 @@ function recordTransaction(record: TransactionRecord): void {
   if (transactions.length > MAX_TRANSACTIONS) {
     transactions.length = MAX_TRANSACTIONS;
   }
+  saveStateToDisk();
 }
 
 function getRequestOriginUrl(req: Request): string {
@@ -326,7 +521,7 @@ function sanitizeListeners(raw: unknown): EventListenerConfig[] {
 }
 
 function sanitizeColumns(raw: unknown): SheetColumnMapping[] {
-  if (!Array.isArray(raw) || raw.length === 0) return platformConfig.columns;
+  if (!Array.isArray(raw)) return platformConfig.columns;
   return raw
     .filter((item): item is Record<string, unknown> => Boolean(item && typeof item === 'object'))
     .slice(0, 50)
@@ -482,10 +677,183 @@ async function deliverToHttpDestination(
 }
 
 async function startServer() {
+  loadStateFromDisk();
+
   const app = express();
   app.disable('x-powered-by');
+  app.use((req: Request, res: Response, next: NextFunction) => {
+    if (req.path !== '/embed.js' && req.path !== '/api/events') {
+      res.setHeader('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
+    }
+    next();
+  });
   app.use(express.json({ limit: '64kb' }));
   app.use(express.text({ type: 'text/plain', limit: '64kb' }));
+
+  // Direct Google OAuth 2.0 endpoints (using CLIENT_ID & CLIENT_SECRET — no Firebase)
+  app.get('/api/auth/google/config', (_req: Request, res: Response) => {
+    const { clientId, clientSecret } = getGoogleOAuthCredentials();
+    res.json({
+      configured: Boolean(clientId && clientSecret),
+      clientId,
+    });
+  });
+
+  app.get('/api/auth/google/session', async (_req: Request, res: Response) => {
+    if (!googleSession) {
+      res.json({ ok: true, signedIn: false, user: null, accessToken: null });
+      return;
+    }
+    try {
+      const accessToken = await getValidGoogleAccessToken();
+      if (!accessToken) {
+        res.json({ ok: true, signedIn: false, user: null, accessToken: null });
+        return;
+      }
+      res.json({
+        ok: true,
+        signedIn: true,
+        user: googleSession.user,
+        accessToken,
+        expiresAt: googleSession.expiresAt,
+      });
+    } catch (err) {
+      res.status(401).json({
+        ok: false,
+        signedIn: false,
+        user: null,
+        accessToken: null,
+        error: err instanceof Error ? err.message : 'Failed to refresh Google session.',
+      });
+    }
+  });
+
+  app.post('/api/auth/google/exchange', async (req: Request, res: Response) => {
+    if (req.get('X-Requested-With') !== 'XmlHttpRequest') {
+      res.status(403).json({ ok: false, error: 'Missing required X-Requested-With header.' });
+      return;
+    }
+    const { clientId, clientSecret } = getGoogleOAuthCredentials();
+    if (!clientId || !clientSecret) {
+      res.status(500).json({
+        ok: false,
+        error: 'Server is missing CLIENT_ID or CLIENT_SECRET environment variables.',
+      });
+      return;
+    }
+
+    const code = typeof req.body?.code === 'string' ? req.body.code.trim() : '';
+    const rawOrigin =
+      (typeof req.body?.origin === 'string' ? req.body.origin.trim() : '') ||
+      String(req.get('origin') || '').trim();
+
+    if (!code) {
+      res.status(400).json({ ok: false, error: 'Missing Google authorization code.' });
+      return;
+    }
+    if (!/^https?:\/\/[^/\s]+$/i.test(rawOrigin)) {
+      res.status(400).json({ ok: false, error: 'Invalid or missing origin for OAuth redirect_uri.' });
+      return;
+    }
+
+    try {
+      const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({
+          code,
+          client_id: clientId,
+          client_secret: clientSecret,
+          redirect_uri: rawOrigin,
+          grant_type: 'authorization_code',
+        }),
+      });
+
+      const tokenData = (await tokenRes.json().catch(() => ({}))) as {
+        access_token?: string;
+        refresh_token?: string;
+        expires_in?: number;
+        error?: string;
+        error_description?: string;
+      };
+
+      if (!tokenRes.ok || !tokenData.access_token) {
+        const msg =
+          tokenData.error_description ||
+          tokenData.error ||
+          `Google OAuth token exchange failed (HTTP ${tokenRes.status}).`;
+        res.status(tokenRes.status >= 400 && tokenRes.status < 500 ? tokenRes.status : 502).json({
+          ok: false,
+          error: msg,
+        });
+        return;
+      }
+
+      const accessToken = tokenData.access_token;
+      const expiresAt = Date.now() + (Number(tokenData.expires_in) || 3600) * 1000;
+
+      // Fetch Google account profile (email, name, picture)
+      let user: GoogleAuthUser = { email: '', displayName: 'Google Account', photoURL: '' };
+      try {
+        const profileRes = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+          headers: { Authorization: `Bearer ${accessToken}` },
+        });
+        if (profileRes.ok) {
+          const profile = (await profileRes.json()) as {
+            email?: string;
+            name?: string;
+            picture?: string;
+          };
+          user = {
+            email: profile.email || '',
+            displayName: profile.name || profile.email || 'Google Account',
+            photoURL: profile.picture || '',
+          };
+        }
+      } catch {
+        // Proceed with token even if userinfo lookup fails
+      }
+
+      const preservedRefreshToken =
+        tokenData.refresh_token ||
+        (googleSession && googleSession.user.email === user.email ? googleSession.refreshToken : '');
+
+      googleSession = {
+        accessToken,
+        refreshToken: preservedRefreshToken,
+        expiresAt,
+        user,
+      };
+
+      if (activeRelay) {
+        activeRelay = {
+          ...activeRelay,
+          accessToken,
+          connectedByEmail: user.email || activeRelay.connectedByEmail,
+        };
+      }
+
+      saveStateToDisk();
+      res.json({
+        ok: true,
+        user,
+        accessToken,
+        expiresAt,
+      });
+    } catch (err) {
+      res.status(502).json({
+        ok: false,
+        error: err instanceof Error ? err.message : 'Failed to exchange Google OAuth code.',
+      });
+    }
+  });
+
+  app.post('/api/auth/google/signout', (_req: Request, res: Response) => {
+    googleSession = null;
+    activeRelay = null;
+    saveStateToDisk();
+    res.json({ ok: true });
+  });
 
   // Public cross-origin embed runtime script
   app.get('/embed.js', publicCorsMiddleware, (req: Request, res: Response) => {
@@ -704,9 +1072,25 @@ async function startServer() {
       deliveryTasks.push(
         (async (): Promise<DestinationReceipt> => {
           const startedAt = Date.now();
+          if (rowValues.length === 0) {
+            return {
+              destinationId: 'google_sheets',
+              destinationName: `Google Sheets (${relaySnapshot.sheetName})`,
+              kind: 'google_sheets',
+              status: 'failed',
+              httpStatus: 400,
+              latencyMs: 0,
+              detail: '',
+              error: 'No Google Sheet columns configured yet. Add at least one column in Step 2.',
+            };
+          }
           try {
+            const validToken = await getValidGoogleAccessToken(relaySnapshot.accessToken);
+            if (!validToken) {
+              throw new SheetsApiError(401, 'Google Sheets access token is missing or expired. Sign in again in Step 2.');
+            }
             const result = await appendRowToSheet(
-              relaySnapshot.accessToken,
+              validToken,
               relaySnapshot.spreadsheetId,
               relaySnapshot.sheetName,
               rowValues,
@@ -967,6 +1351,7 @@ async function startServer() {
           : platformConfig.httpDestinations,
     };
 
+    saveStateToDisk();
     res.json({ ok: true, config: platformConfig });
   });
 
@@ -1004,6 +1389,7 @@ async function startServer() {
     };
 
     platformConfig.httpDestinations = [nextDest, ...platformConfig.httpDestinations];
+    saveStateToDisk();
     res.status(201).json({ ok: true, destination: nextDest, httpDestinations: platformConfig.httpDestinations });
   });
 
@@ -1037,12 +1423,14 @@ async function startServer() {
     };
 
     platformConfig.httpDestinations[idx] = updated;
+    saveStateToDisk();
     res.json({ ok: true, destination: updated, httpDestinations: platformConfig.httpDestinations });
   });
 
   app.delete('/api/destinations/:id', (req: Request, res: Response) => {
     const { id } = req.params;
     platformConfig.httpDestinations = platformConfig.httpDestinations.filter((d) => d.id !== id);
+    saveStateToDisk();
     res.json({ ok: true, httpDestinations: platformConfig.httpDestinations });
   });
 
@@ -1076,9 +1464,18 @@ async function startServer() {
     });
   });
 
-  // Google Sheets relay activation — verifies Bearer token live against Google Sheets API
+  // Google Sheets relay activation — verifies Bearer token live against Google Sheets REST API v4
   app.post('/api/relay/connect', async (req: Request, res: Response) => {
-    const token = extractBearerToken(req);
+    let token: string | null = null;
+    try {
+      token = await getValidGoogleAccessToken(extractBearerToken(req));
+    } catch (err) {
+      res.status(401).json({
+        ok: false,
+        error: err instanceof Error ? err.message : 'Google OAuth session expired.',
+      });
+      return;
+    }
     if (!token) {
       res.status(401).json({ ok: false, error: 'Missing Authorization Bearer token.' });
       return;
@@ -1087,7 +1484,10 @@ async function startServer() {
     const rawId = typeof req.body?.spreadsheetId === 'string' ? req.body.spreadsheetId : '';
     const spreadsheetId = parseSpreadsheetId(rawId);
     const requestedSheetName = typeof req.body?.sheetName === 'string' ? req.body.sheetName.trim() : '';
-    const connectedByEmail = typeof req.body?.email === 'string' ? req.body.email.trim().slice(0, 200) : '';
+    const connectedByEmail =
+      (typeof req.body?.email === 'string' ? req.body.email.trim().slice(0, 200) : '') ||
+      googleSession?.user.email ||
+      '';
 
     if (!spreadsheetId) {
       res.status(400).json({ ok: false, error: 'Paste a valid Google Sheet link or Spreadsheet ID.' });
@@ -1122,6 +1522,7 @@ async function startServer() {
         sheetName: resolvedSheetName,
         spreadsheetUrl: meta.spreadsheetUrl,
       };
+      saveStateToDisk();
 
       res.json({
         ok: true,
@@ -1137,6 +1538,7 @@ async function startServer() {
 
   app.post('/api/relay/disconnect', (_req: Request, res: Response) => {
     activeRelay = null;
+    saveStateToDisk();
     res.json({ ok: true, relay: getRelayStatusPayload() });
   });
 
@@ -1145,7 +1547,16 @@ async function startServer() {
   });
 
   app.post('/api/relay/headers', async (req: Request, res: Response) => {
-    const token = extractBearerToken(req);
+    let token: string | null = null;
+    try {
+      token = await getValidGoogleAccessToken(extractBearerToken(req));
+    } catch (err) {
+      res.status(401).json({
+        ok: false,
+        error: err instanceof Error ? err.message : 'Google OAuth session expired.',
+      });
+      return;
+    }
     if (!token) {
       res.status(401).json({ ok: false, error: 'Missing Authorization Bearer token.' });
       return;
@@ -1156,6 +1567,10 @@ async function startServer() {
     }
 
     const headers = platformConfig.columns.map((c) => c.header);
+    if (headers.length === 0) {
+      res.status(400).json({ ok: false, error: 'Add at least one column in Step 2 before writing column titles.' });
+      return;
+    }
     try {
       const result = await appendRowToSheet(
         token,
@@ -1187,6 +1602,7 @@ async function startServer() {
 
   app.delete('/api/transactions', (_req: Request, res: Response) => {
     transactions.length = 0;
+    saveStateToDisk();
     res.json({ ok: true });
   });
 
@@ -1198,11 +1614,13 @@ async function startServer() {
     for (const n of notifications) {
       n.read = true;
     }
+    saveStateToDisk();
     res.json({ ok: true });
   });
 
   app.delete('/api/notifications', (_req: Request, res: Response) => {
     notifications.length = 0;
+    saveStateToDisk();
     res.json({ ok: true });
   });
 
